@@ -17,6 +17,7 @@ classifiers = [
 ]
 dependencies = [
     "mcp[cli]>=2,<3",
+    "pillow>=11",
     "youtube-transcript-api>=1.0.0,<2",
     "yt-dlp>=2025.1.1",
 ]
