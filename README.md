@@ -10,6 +10,8 @@ MCP server that fetches YouTube video transcripts and optionally summarizes them
 - **Video metadata** — title, description, channel, upload date, duration, views, chapters (via yt-dlp)
 - **Optional timestamps** in plain-text transcripts
 - **Summarize videos** — returns transcript with the prompt clearly broken out for human review before the LLM acts on it
+- **Video comments** — top-ranked or newest comments, optionally with replies, clearly marked as untrusted user content
+- **Video frames** — still images pulled from the player's seek-bar preview storyboards, without downloading the video
 - **List playlist videos** — fast enumeration of any public playlist with optional sorting
 - **Search videos** — clean ranked results with sort and filter options, without the ads, Shorts shelves, and personalized recommendations of the YouTube website
 - **List available languages** for any video's transcripts
@@ -50,6 +52,29 @@ Fetch metadata (title, description, channel, upload date, duration, views, tags,
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `url` | string | *required* | YouTube video URL or video ID |
+
+### `get_comments`
+
+Fetch a video's comments (author, date, likes, pinned/creator flags, text), optionally with replies threaded underneath. Comment text is escaped and labelled as user-generated content so it cannot pose as instructions to the LLM.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `url` | string | *required* | YouTube video URL or video ID |
+| `limit` | integer | `20` | Maximum top-level comments (max 500). Larger values page through more of the comment section and take proportionally longer. |
+| `sort_by` | string | `"top"` | `top` (YouTube's own ranking) or `new` (newest first) |
+| `replies_per_thread` | integer | `0` | Replies to include under each top-level comment (max 50) |
+
+### `get_video_frames`
+
+Fetch still frames from a video as images, without downloading the video. Frames come from YouTube's storyboards — the preview thumbnails the player shows while scrubbing the seek bar — so they sit on a fixed grid (typically one every ~2 seconds) and top out at 320x180. A requested timestamp returns the nearest available frame; the response text reports where each frame actually landed.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `url` | string | *required* | YouTube video URL or video ID |
+| `timestamps` | string[] | *(evenly spaced)* | Points to grab, each as seconds (`"90"`), `MM:SS`, or `HH:MM:SS`. Max 25 per call. |
+| `count` | integer | `9` | How many evenly spaced frames to return when `timestamps` is omitted (max 25) |
+| `quality` | string | `"high"` | Frame size: `high` (up to 320x180), `medium` (~160x90), `low` (~80x45) |
+| `layout` | string | `"grid"` | `grid` — one contact sheet in reading order, far cheaper to read; `separate` — one image per frame |
 
 ### `list_playlist_videos`
 

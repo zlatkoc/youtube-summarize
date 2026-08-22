@@ -33,6 +33,8 @@ uv run mcp dev main.py
 4. **`search_videos`** — search YouTube via yt-dlp (no ads/recommendations/personalization), with sort (relevance/date/views/rating) and upload-date/duration filters encoded as YouTube's `sp` protobuf parameter
 5. **`get_video_metadata`** — fetch full metadata (title, description, channel, upload date, duration, views, chapters, tags, etc.) for a video via yt-dlp
 6. **`list_playlist_videos`** — list a playlist's videos (titles, IDs, channels, durations, views) via yt-dlp's flat extraction, with sorting and a limit
+7. **`get_comments`** — fetch a video's comments (top or newest) via yt-dlp, optionally threading replies under each top-level comment
+8. **`get_video_frames`** — return still frames as images, cropped out of YouTube's seek-bar storyboard sheets (no video download), either as one contact sheet or one image per frame
 
 ### Design Decisions
 
@@ -41,12 +43,15 @@ uv run mcp dev main.py
 - The summarization tool returns the transcript with a prompt/instruction for the LLM to summarize, rather than calling an external LLM API itself (the MCP client/LLM handles summarization)
 - Video IDs are extracted from full YouTube URLs when provided (supports `youtube.com/watch?v=`, `youtu.be/`, `youtube.com/embed/`, `youtube.com/shorts/`, and bare 11-char IDs)
 - Tools return error strings rather than raising exceptions — the LLM client can act on them
+- `get_video_frames` returns MCP image content, so it is registered with `structured_output=False` (pydantic cannot build a JSON output schema for an `Image` return); its errors come back as a single text item in the returned list
+- Untrusted text that reaches the LLM (transcripts, metadata, comments) goes through `_sanitize_untrusted` so it cannot spoof a tool's `[SECTION]` headers
 
 ## Dependencies
 
 - `mcp[cli]` — MCP SDK 2.x with CLI support (provides `MCPServer` and `mcp run`/`mcp dev` commands)
 - `youtube-transcript-api` — Python library for fetching YouTube transcripts (provides API client and formatters)
-- `yt-dlp` — backs the metadata, playlist, and search tools
+- `yt-dlp` — backs the metadata, playlist, search, comments, and frames tools
+- `pillow` — crops storyboard sheets into individual frames for `get_video_frames`
 
 ## Making Changes
 
